@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UdyogSetu — Your AI Business Helper</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .pulse-dot {
+      animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse-ring {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid #4f46e5;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="bot" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="text-lg font-bold tracking-tight text-slate-900">UdyogSetu</h1>
+            <span id="autopilot-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span id="autopilot-dot" class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+              <span id="autopilot-label">Ready to Help</span>
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600">Your AI back-office helper — handles bills, suppliers, customers &amp; forms</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-toggle-autopilot" class="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 transition">
+          <i data-lucide="play-circle" class="w-4 h-4 text-indigo-600"></i>
+          <span id="btn-autopilot-text">Turn On Auto-Run</span>
+        </button>
+        <button id="btn-run-cycle" class="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition">
+          <i data-lucide="zap" class="w-4 h-4"></i>
+          <span>Handle Next Tasks</span>
+        </button>
+        <button id="btn-open-inject" class="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add Sample Task</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav aria-label="Main sections" class="max-w-7xl mx-auto px-4 sm:px-6 border-t border-slate-100 flex items-center gap-2 overflow-x-auto scrollbar-thin" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="operations" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-700 whitespace-nowrap flex items-center gap-2">
+        <i data-lucide="layers" class="w-4 h-4"></i>
+        <span>To-Do Queue</span>
+        <span id="tab-count-ops" class="px-2 py-0.5 text-xs rounded-full bg-indigo-100 text-indigo-800 font-bold">0</span>
+      </button>
+      <button role="tab" aria-selected="false" data-tab="approvals" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+        <i data-lucide="shield-alert" class="w-4 h-4"></i>
+        <span>Needs Your OK</span>
+        <span id="tab-count-approvals" class="px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-900 font-bold">0</span>
+      </button>
+      <button role="tab" aria-selected="false" data-tab="followups" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+        <i data-lucide="clock" class="w-4 h-4"></i>
+        <span>Waiting on Replies</span>
+        <span id="tab-count-followups" class="px-2 py-0.5 text-xs rounded-full bg-sky-100 text-sky-900 font-bold">0</span>
+      </button>
+      <button role="tab" aria-selected="false" data-tab="platforms" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+        <i data-lucide="sliders" class="w-4 h-4"></i>
+        <span>Apps &amp; Rules</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-5">
+    <!-- Quick Start Helper Banner -->
+    <section id="welcome-banner" class="bg-gradient-to-r from-indigo-50 via-white to-sky-50 border border-indigo-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <p class="text-sm text-slate-700 leading-relaxed">
+          <strong class="text-slate-900">Quick Start:</strong> Click <strong>Handle Next Tasks</strong> to watch UdyogSetu work, open <strong>Needs Your OK</strong> to approve big bills, or click <strong>Add Sample Task</strong> to test your own scenario.
+        </p>
+      </div>
+      <button id="btn-dismiss-welcome" aria-label="Dismiss quick start tip" class="text-xs font-medium text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg hover:bg-slate-100">Hide tip</button>
+    </section>
+
+    <!-- Simple KPI Summary -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-medium">
+          <span>Handled by AI</span>
+          <i data-lucide="cpu" class="w-4 h-4 text-indigo-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-auto-rate" class="text-2xl sm:text-3xl font-bold text-slate-900">0%</span>
+          <span class="text-xs text-emerald-700 font-semibold">Automatic</span>
+        </div>
+      </div>
+
+      <button id="kpi-card-approvals" class="text-left bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:border-amber-400 hover:shadow-sm transition">
+        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-medium">
+          <span>Needs Your OK</span>
+          <i data-lucide="user-check" class="w-4 h-4 text-amber-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-approvals" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
+          <span class="text-xs text-amber-700 font-semibold">Tap to review</span>
+        </div>
+      </button>
+
+      <button id="kpi-card-followups" class="text-left bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:border-sky-400 hover:shadow-sm transition">
+        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-medium">
+          <span>Waiting on Replies</span>
+          <i data-lucide="repeat" class="w-4 h-4 text-sky-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-followups" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
+          <span class="text-xs text-sky-700 font-semibold">Auto-reminding</span>
+        </div>
+      </button>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-medium">
+          <span>Time Saved</span>
+          <i data-lucide="clock-3" class="w-4 h-4 text-emerald-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-hours" class="text-2xl sm:text-3xl font-bold text-slate-900">0.0h</span>
+          <span id="kpi-completed-count" class="text-xs text-slate-600 font-medium">0 tasks done</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: TO-DO QUEUE -->
+    <section id="view-operations" class="tab-view grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Left: Task Queue -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-slate-900">Daily Business Tasks</h2>
+            <select id="filter-status" aria-label="Filter tasks by status" class="min-h-[36px] text-sm rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-slate-800">
+              <option value="all">Show All</option>
+              <option value="autonomous">AI Handling</option>
+              <option value="needs_approval">Needs Your OK</option>
+              <option value="awaiting_reply">Waiting for Reply</option>
+              <option value="completed">Done</option>
+            </select>
+          </div>
+
+          <!-- Category Filter Pills -->
+          <div class="flex items-center gap-2 flex-wrap" id="platform-filters">
+            <button data-platform="all" class="platform-pill px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-slate-900 text-white">All</button>
+            <button data-platform="invoices" class="platform-pill px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Bills &amp; Payments</button>
+            <button data-platform="suppliers" class="platform-pill px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Suppliers</button>
+            <button data-platform="customers" class="platform-pill px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Customers</button>
+            <button data-platform="portals" class="platform-pill px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Tax &amp; Forms</button>
+          </div>
+        </div>
+
+        <div id="task-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Right: Plain-Language Activity Feed & Chart -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="activity" class="w-4 h-4 text-indigo-600"></i>
+              <h2 class="text-base font-bold text-slate-900">What UdyogSetu Did</h2>
+            </div>
+            <span id="selected-task-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">All Activity</span>
+          </div>
+          <div id="selected-task-summary" class="mb-3 p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 text-sm text-slate-700 hidden"></div>
+          <div id="audit-log" class="space-y-2.5 max-h-[400px] overflow-y-auto scrollbar-thin pr-1"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-bold text-slate-900">Tasks by Area</h3>
+            <span class="text-xs text-slate-500">AI vs. Your OK</span>
+          </div>
+          <div class="relative h-52">
+            <canvas id="opsChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: NEEDS YOUR OK -->
+    <section id="view-approvals" class="tab-view hidden space-y-4">
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+        <i data-lucide="shield-check" class="w-5 h-5 text-amber-700 shrink-0 mt-0.5"></i>
+        <div>
+          <h2 class="text-base font-bold text-amber-950">Items Waiting for Your Approval</h2>
+          <p class="text-sm text-amber-900 mt-0.5">UdyogSetu handles small routine tasks on its own, and asks you first whenever a bill is over your limit or a supplier asks to change bank details.</p>
+        </div>
+      </div>
+      <div id="approvals-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- TAB 3: WAITING ON REPLIES -->
+    <section id="view-followups" class="tab-view hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Automatic Follow-ups</h2>
+          <p class="text-sm text-slate-600">UdyogSetu keeps track of people who owe you a reply and sends polite reminders automatically.</p>
+        </div>
+        <button id="btn-nudge-all" class="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Send Reminders Now</span>
+        </button>
+      </div>
+      <div id="followups-list" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 4: APPS & RULES -->
+    <section id="view-platforms" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Connected Business Apps</h2>
+          <p class="text-sm text-slate-600">Turn any app connection on or off.</p>
+        </div>
+        <div id="platforms-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-5">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Your Safety Rules</h2>
+          <p class="text-sm text-slate-600">Choose what UdyogSetu can do automatically vs. when it should ask you.</p>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <div class="flex justify-between text-sm font-medium mb-1">
+              <label for="slider-max-pay" class="text-slate-800">Auto-pay bills up to</label>
+              <span id="val-max-pay" class="text-indigo-700 font-bold">₹5,000</span>
+            </div>
+            <input id="slider-max-pay" type="range" min="1000" max="25000" step="500" value="5000" class="w-full accent-indigo-600 cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-sm font-medium mb-1">
+              <label for="slider-min-conf" class="text-slate-800">Only auto-send when AI is sure at least</label>
+              <span id="val-min-conf" class="text-indigo-700 font-bold">85%</span>
+            </div>
+            <input id="slider-min-conf" type="range" min="60" max="98" step="1" value="85" class="w-full accent-indigo-600 cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-sm font-medium mb-1">
+              <label for="slider-nudge-hrs" class="text-slate-800">Wait before sending a reminder</label>
+              <span id="val-nudge-hrs" class="text-indigo-700 font-bold">24h</span>
+            </div>
+            <input id="slider-nudge-hrs" type="range" min="4" max="72" step="4" value="24" class="w-full accent-indigo-600 cursor-pointer" />
+          </div>
+
+          <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer gap-3">
+            <div>
+              <div class="text-sm font-semibold text-slate-900">Always check bank detail changes</div>
+              <div class="text-xs text-slate-600">Pause and ask me if a supplier changes their bank account</div>
+            </div>
+            <input id="toggle-bank-gate" type="checkbox" checked class="w-5 h-5 accent-indigo-600 shrink-0" />
+          </label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add Sample Task Modal -->
+  <div id="inject-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-lg font-bold text-slate-900">Add a Sample Business Task</h3>
+        <button id="btn-close-inject" aria-label="Close modal" class="text-slate-500 hover:text-slate-800 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="inject-form" class="space-y-3">
+        <div>
+          <label for="inj-platform" class="block text-sm font-medium text-slate-800 mb-1">Where did it come from?</label>
+          <select id="inj-platform" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2">
+            <option value="invoices">Bills &amp; Payments (QuickBooks / Stripe)</option>
+            <option value="suppliers">Supplier Email / WhatsApp</option>
+            <option value="customers">Customer Support Desk</option>
+            <option value="portals">Tax &amp; Government Form</option>
+          </select>
+        </div>
+        <div>
+          <label for="inj-title" class="block text-sm font-medium text-slate-800 mb-1">Task Name</label>
+          <input id="inj-title" type="text" required placeholder="e.g., Pay electricity bill #902" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inj-party" class="block text-sm font-medium text-slate-800 mb-1">Who is it with?</label>
+            <input id="inj-party" type="text" required placeholder="e.g., City Power" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label for="inj-amount" class="block text-sm font-medium text-slate-800 mb-1">Amount (₹)</label>
+            <input id="inj-amount" type="number" min="0" value="3200" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2" />
+          </div>
+        </div>
+        <div>
+          <label for="inj-desc" class="block text-sm font-medium text-slate-800 mb-1">What happened?</label>
+          <textarea id="inj-desc" rows="2" required placeholder="Short note about this task..." class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2"></textarea>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="btn-fill-preset" class="text-sm font-semibold text-indigo-600 hover:underline">Fill Random Example</button>
+          <div class="flex gap-2">
+            <button type="button" id="btn-cancel-inject" class="px-3.5 py-2 rounded-xl text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-50">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Add Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Accessible Toast Notifications -->
+  <div id="toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm"></div>
+
+  <script>
+    const state = {
+      activeTab: 'operations',
+      platformFilter: 'all',
+      statusFilter: 'all',
+      selectedTaskId: null,
+      autopilotOn: false,
+      autopilotTimer: null,
+      hoursSaved: 14.5,
+      guardrails: {
+        maxAutoPay: 5000,
+        minConfidence: 85,
+        nudgeHours: 24,
+        gateBankChanges: true
+      },
+      platforms: [
+        { id: 'invoices', name: 'QuickBooks & Stripe', category: 'Bills & Payments', connected: true, lastSync: '2m ago' },
+        { id: 'suppliers', name: 'Gmail & Vendor Portal', category: 'Suppliers', connected: true, lastSync: '1m ago' },
+        { id: 'customers', name: 'Zendesk & Orders', category: 'Customers', connected: true, lastSync: 'Just now' },
+        { id: 'portals', name: 'Tax & Gov Portals', category: 'Tax & Forms', connected: true, lastSync: '8m ago' }
+      ],
+      tasks: [
+        {
+          id: 'WF-101',
+          platform: 'invoices',
+          title: 'Pay Packaging Bill #4821',
+          counterparty: 'Apex Packaging Co.',
+          amount: 4200,
+          confidence: 96,
+          status: 'autonomous',
+          stepIndex: 1,
+          steps: [
+            'Matched bill with Purchase Order #209',
+            'Confirmed boxes arrived at warehouse',
+            'Schedule ₹4,200 payment & mark as Paid'
+          ],
+          reason: 'Under your ₹5,000 auto-pay limit and order matches.',
+          bankChanged: false
+        },
+        {
+          id: 'WF-102',
+          platform: 'invoices',
+          title: 'Cloud Server Renewal #4830',
+          counterparty: 'CloudScale Inc.',
+          amount: 14500,
+          confidence: 92,
+          status: 'needs_approval',
+          stepIndex: 1,
+          steps: [
+            'Checked annual server renewal bill (₹14,500)',
+            'Waiting for your OK (over ₹5,000 limit)',
+            'Send payment & save receipt'
+          ],
+          reason: 'Over your ₹5,000 auto-pay limit (₹14,500). Recommended: Approve.',
+          bankChanged: false
+        },
+        {
+          id: 'WF-103',
+          platform: 'suppliers',
+          title: 'Ask for Tracking # on Order #214',
+          counterparty: 'Metro Paper & Ink',
+          amount: 0,
+          confidence: 91,
+          status: 'awaiting_reply',
+          stepIndex: 1,
+          steps: [
+            'Noticed shipment is 18 hours late',
+            'Sent polite email; waiting for tracking number',
+            'Update delivery date for team'
+          ],
+          nextNudge: 'In 6 hours',
+          nudgesSent: 1,
+          reason: 'Automatic reminder scheduled.',
+          bankChanged: false
+        },
+        {
+          id: 'WF-104',
+          platform: 'customers',
+          title: 'Update Delivery Address for Order #774',
+          counterparty: 'Maya Lin (Customer)',
+          amount: 0,
+          confidence: 94,
+          status: 'autonomous',
+          stepIndex: 0,
+          steps: [
+            'Checked that package has not shipped yet',
+            'Update address & print new shipping label',
+            'Email confirmation to Maya'
+          ],
+          reason: 'Simple address fix before shipping.',
+          bankChanged: false
+        },
+        {
+          id: 'WF-105',
+          platform: 'portals',
+          title: 'Prepare Monthly Sales Tax Form',
+          counterparty: 'State Tax Portal',
+          amount: 0,
+          confidence: 89,
+          status: 'autonomous',
+          stepIndex: 1,
+          steps: [
+            'Added up 142 paid orders from Stripe',
+            'Filled out draft form on Tax Portal',
+            'Submit form & save PDF receipt'
+          ],
+          reason: 'All sales numbers match with zero errors.',
+          bankChanged: false
+        },
+        {
+          id: 'WF-106',
+          platform: 'suppliers',
+          title: 'Supplier Asked to Change Bank Account',
+          counterparty: 'Horizon Logistics',
+          amount: 7800,
+          confidence: 74,
+          status: 'needs_approval',
+          stepIndex: 0,
+          steps: [
+            'Spotted new bank account number in email',
+            'Paused payment for safety check',
+            'Update bank details after you confirm'
+          ],
+          reason: 'Safety rule: Bank account changes always need your OK.',
+          bankChanged: true
+        }
+      ],
+      logs: [
+        { id: 'L1', taskId: 'WF-101', time: '23:21', tool: 'Bills', msg: 'Matched Apex Packaging bill (₹4,200) with Purchase Order #209.' },
+        { id: 'L2', taskId: 'WF-102', time: '23:22', tool: 'Safety Rule', msg: 'Paused CloudScale bill (₹14,500) because it is over your ₹5,000 limit.' },
+        { id: 'L3', taskId: 'WF-103', time: '23:24', tool: 'Email', msg: 'Emailed Metro Paper & Ink to ask for the tracking number.' },
+        { id: 'L4', taskId: 'WF-106', time: '23:26', tool: 'Safety Rule', msg: 'Held Horizon Logistics bank change so you can verify it first.' }
+      ]
+    };
+
+    const presetScenarios = [
+      { platform: 'invoices', title: 'Monthly Electricity Bill #902', party: 'City Power', amount: 2800, desc: 'Received monthly electricity PDF bill. Matches usual amount.' },
+      { platform: 'invoices', title: 'Printer Lease Bill #551', party: 'ProPrint Leasing', amount: 9500, desc: 'Quarterly printer lease due in 3 days.' },
+      { platform: 'customers', title: 'Replace Damaged Box #812', party: 'Arjun Mehta', amount: 1200, desc: 'Customer sent photo of dented item and asked for a replacement.' },
+      { platform: 'suppliers', title: 'Confirm Next Month Stock Prices', party: 'GreenLeaf Supply', amount: 0, desc: 'Supplier sent updated price list for 12 items.' },
+      { platform: 'portals', title: 'Renew Business License', party: 'City Portal', amount: 1500, desc: 'Annual business license renewal due in 5 days.' }
+    ];
+
+    let opsChartInstance = null;
+
+    function nowTime() {
+      return new Date().toTimeString().slice(0, 5);
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-900 text-white',
+        success: 'bg-emerald-700 text-white',
+        warn: 'bg-amber-700 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-opacity`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function platformMeta(p) {
+      const map = {
+        invoices: { label: 'Bills & Payments', bg: 'bg-indigo-50 text-indigo-800 border-indigo-200', icon: 'receipt' },
+        suppliers: { label: 'Suppliers', bg: 'bg-sky-50 text-sky-800 border-sky-200', icon: 'truck' },
+        customers: { label: 'Customers', bg: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: 'message-square' },
+        portals: { label: 'Tax & Forms', bg: 'bg-purple-50 text-purple-800 border-purple-200', icon: 'globe' }
+      };
+      return map[p] || map.invoices;
+    }
+
+    function statusMeta(s) {
+      const map = {
+        autonomous: { label: 'AI Handling', cls: 'bg-indigo-100 text-indigo-900', border: 'border-l-indigo-500' },
+        needs_approval: { label: 'Needs Your OK', cls: 'bg-amber-100 text-amber-900', border: 'border-l-amber-500' },
+        awaiting_reply: { label: 'Waiting for Reply', cls: 'bg-sky-100 text-sky-900', border: 'border-l-sky-500' },
+        completed: { label: 'Done', cls: 'bg-emerald-100 text-emerald-900', border: 'border-l-emerald-500' }
+      };
+      return map[s] || map.autonomous;
+    }
+
+    function addLog(taskId, tool, msg) {
+      state.logs.unshift({
+        id: 'L' + Date.now() + Math.random().toString(16).slice(2, 5),
+        taskId,
+        time: nowTime(),
+        tool,
+        msg
+      });
+      if (state.logs.length > 60) state.logs.pop();
+    }
+
+    function evaluateTaskPolicy(task) {
+      if (task.bankChanged && state.guardrails.gateBankChanges) {
+        task.status = 'needs_approval';
+        task.reason = 'Safety rule: Bank account changes always need your OK.';
+        return;
+      }
+      if (task.amount > state.guardrails.maxAutoPay) {
+        task.status = 'needs_approval';
+        task.reason = `Over your ₹${state.guardrails.maxAutoPay.toLocaleString('en-IN')} auto-pay limit (₹${task.amount.toLocaleString('en-IN')}).`;
+        return;
+      }
+      if (task.confidence < state.guardrails.minConfidence) {
+        task.status = 'needs_approval';
+        task.reason = `AI is ${task.confidence}% sure (below your ${state.guardrails.minConfidence}% rule).`;
+        return;
+      }
+      if (task.status === 'needs_approval') {
+        task.status = 'autonomous';
+        task.reason = 'Passes your safety rules — AI can handle it.';
+      }
+    }
+
+    function advanceTask(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task || task.status === 'completed') return false;
+
+      if (task.status === 'needs_approval') {
+        addLog(task.id, 'Safety Rule', `Waiting for your OK on "${task.title}".`);
+        return false;
+      }
+
+      if (task.status === 'awaiting_reply') {
+        task.nudgesSent = (task.nudgesSent || 0) + 1;
+        if (task.nudgesSent >= 2) {
+          task.status = 'completed';
+          task.stepIndex = task.steps.length - 1;
+          state.hoursSaved = +(state.hoursSaved + 0.4).toFixed(1);
+          addLog(task.id, 'Suppliers', `${task.counterparty} replied after reminder #${task.nudgesSent}. Task finished!`);
+          showToast(`Finished "${task.title}"`, 'success');
+        } else {
+          task.nextNudge = `In ${state.guardrails.nudgeHours}h`;
+          addLog(task.id, 'Reminder', `Sent polite reminder #${task.nudgesSent} to ${task.counterparty}.`);
+        }
+        return true;
+      }
+
+      if (task.stepIndex < task.steps.length - 1) {
+        task.stepIndex += 1;
+        addLog(task.id, platformMeta(task.platform).label, `Done: ${task.steps[task.stepIndex]}`);
+      } else {
+        task.status = 'completed';
+        state.hoursSaved = +(state.hoursSaved + 0.5).toFixed(1);
+        addLog(task.id, 'Finished', `Completed "${task.title}" automatically.`);
+        showToast(`Completed "${task.title}"`, 'success');
+      }
+      return true;
+    }
+
+    function runOperatorCycle() {
+      let progressed = 0;
+      state.tasks.forEach(t => {
+        if (t.status === 'autonomous') {
+          if (advanceTask(t.id)) progressed++;
+        }
+      });
+      if (progressed === 0) {
+        const awaiting = state.tasks.find(t => t.status === 'awaiting_reply');
+        if (awaiting) {
+          advanceTask(awaiting.id);
+          progressed++;
+        }
+      }
+      if (progressed === 0) {
+        showToast('No automatic tasks left — check "Needs Your OK".', 'warn');
+      } else {
+        showToast(`Moved ${progressed} task(s) forward.`, 'info');
+      }
+      render();
+    }
+
+    function approveTask(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.status = 'autonomous';
+      task.stepIndex = Math.min(task.stepIndex + 1, task.steps.length - 1);
+      addLog(task.id, 'You', `Approved "${task.title}". UdyogSetu is finishing it.`);
+      if (task.stepIndex === task.steps.length - 1) {
+        task.status = 'completed';
+        state.hoursSaved = +(state.hoursSaved + 0.6).toFixed(1);
+        addLog(task.id, 'Finished', `Completed "${task.title}" after your OK.`);
+      }
+      showToast(`Approved "${task.title}"`, 'success');
+      render();
+    }
+
+    function rejectTask(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.status = 'completed';
+      task.reason = 'Stopped by you.';
+      addLog(task.id, 'You', `Declined "${task.title}". Task stopped.`);
+      showToast(`Declined "${task.title}"`, 'warn');
+      render();
+    }
+
+    function nudgeFollowup(taskId) {
+      advanceTask(taskId);
+      render();
+    }
+
+    function resolveFollowup(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.status = 'completed';
+      task.stepIndex = task.steps.length - 1;
+      state.hoursSaved = +(state.hoursSaved + 0.3).toFixed(1);
+      addLog(task.id, 'You', `Marked "${task.title}" as done.`);
+      showToast(`Marked "${task.title}" as done`, 'success');
+      render();
+    }
+
+    function toggleAutopilot() {
+      if (state.autopilotTimer) {
+        clearInterval(state.autopilotTimer);
+        state.autopilotTimer = null;
+      }
+      state.autopilotOn = !state.autopilotOn;
+      if (state.autopilotOn) {
+        state.autopilotTimer = setInterval(() => {
+          const active = state.tasks.some(t => t.status === 'autonomous');
+          if (active) {
+            runOperatorCycle();
+          } else {
+            toggleAutopilot();
+          }
+        }, 3500);
+        showToast('Auto-Run turned on', 'success');
+      } else {
+        showToast('Auto-Run paused', 'info');
+      }
+      renderHeaderStatus();
+    }
+
+    function renderHeaderStatus() {
+      const badge = document.getElementById('autopilot-badge');
+      const dot = document.getElementById('autopilot-dot');
+      const label = document.getElementById('autopilot-label');
+      const btnText = document.getElementById('btn-autopilot-text');
+      if (state.autopilotOn) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200';
+        dot.className = 'w-2 h-2 rounded-full bg-indigo-600 pulse-dot';
+        label.textContent = 'Auto-Running';
+        btnText.textContent = 'Pause Auto-Run';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        label.textContent = 'Ready to Help';
+        btnText.textContent = 'Turn On Auto-Run';
+      }
+    }
+
+    function renderKPIs() {
+      const total = state.tasks.length || 1;
+      const autoOrDone = state.tasks.filter(t => t.status !== 'needs_approval').length;
+      const approvals = state.tasks.filter(t => t.status === 'needs_approval').length;
+      const followups = state.tasks.filter(t => t.status === 'awaiting_reply').length;
+      const completed = state.tasks.filter(t => t.status === 'completed').length;
+
+      document.getElementById('kpi-auto-rate').textContent = Math.round((autoOrDone / total) * 100) + '%';
+      document.getElementById('kpi-approvals').textContent = approvals;
+      document.getElementById('kpi-followups').textContent = followups;
+      document.getElementById('kpi-hours').textContent = state.hoursSaved.toFixed(1) + 'h';
+      document.getElementById('kpi-completed-count').textContent = `${completed} tasks done`;
+
+      document.getElementById('tab-count-ops').textContent = state.tasks.filter(t => t.status !== 'completed').length;
+      document.getElementById('tab-count-approvals').textContent = approvals;
+      document.getElementById('tab-count-followups').textContent = followups;
+    }
+
+    function renderTaskList() {
+      const list = document.getElementById('task-list');
+      const filtered = state.tasks.filter(t => {
+        const matchPlatform = state.platformFilter === 'all' || t.platform === state.platformFilter;
+        const matchStatus = state.statusFilter === 'all' || t.status === state.statusFilter;
+        return matchPlatform && matchStatus;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No tasks match this filter.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(t => {
+        const pm = platformMeta(t.platform);
+        const sm = statusMeta(t.status);
+        const isSelected = state.selectedTaskId === t.id;
+        const progress = Math.round(((t.stepIndex + (t.status === 'completed' ? 1 : 0.4)) / t.steps.length) * 100);
+
+        return `
+          <div data-task-id="${t.id}" tabindex="0" class="task-card bg-white rounded-2xl border border-l-4 ${sm.border} ${isSelected ? 'border-indigo-500 ring-2 ring-indigo-100' : 'border-slate-200 hover:border-slate-300'} p-4 shadow-xs transition cursor-pointer">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-medium border ${pm.bg}">
+                  <i data-lucide="${pm.icon}" class="w-3.5 h-3.5"></i>
+                  ${pm.label}
+                </span>
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold ${sm.cls}">${sm.label}</span>
+              </div>
+              ${t.amount > 0 ? `<span class="text-sm font-bold text-slate-900">₹${t.amount.toLocaleString('en-IN')}</span>` : ''}
+            </div>
+
+            <h3 class="mt-2.5 text-base font-bold text-slate-900">${t.title}</h3>
+            <p class="text-sm text-slate-600 mt-0.5">${t.counterparty}</p>
+
+            <div class="mt-3">
+              <div class="flex items-center justify-between text-xs text-slate-700 mb-1.5">
+                <span class="truncate pr-2 font-medium">Step ${t.stepIndex + 1} of ${t.steps.length}: ${t.steps[t.stepIndex]}</span>
+                <span class="font-bold shrink-0">${Math.min(progress, 100)}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${t.status === 'needs_approval' ? 'bg-amber-500' : t.status === 'completed' ? 'bg-emerald-500' : 'bg-indigo-600'} transition-all" style="width: ${Math.min(progress, 100)}%"></div>
+              </div>
+            </div>
+
+            <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs text-slate-600">${t.reason}</span>
+              <div class="flex items-center gap-2">
+                ${t.status === 'autonomous' ? `<button data-action="step" data-id="${t.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-800 hover:bg-indigo-100">Do Next Step</button>` : ''}
+                ${t.status === 'needs_approval' ? `<button data-action="approve" data-id="${t.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 text-white hover:bg-amber-600">Give OK</button>` : ''}
+                ${t.status === 'awaiting_reply' ? `<button data-action="nudge" data-id="${t.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 text-sky-800 hover:bg-sky-100">Remind Now</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAuditLog() {
+      const logEl = document.getElementById('audit-log');
+      const badge = document.getElementById('selected-task-badge');
+      const summary = document.getElementById('selected-task-summary');
+
+      let logs = state.logs;
+      if (state.selectedTaskId) {
+        const task = state.tasks.find(t => t.id === state.selectedTaskId);
+        badge.textContent = task ? task.title : state.selectedTaskId;
+        if (task) {
+          summary.classList.remove('hidden');
+          summary.innerHTML = `
+            <div class="flex items-center justify-between font-bold text-slate-900 mb-2">
+              <span>${task.title}</span>
+              <button id="btn-clear-selection" class="text-xs text-indigo-700 hover:underline">Show All</button>
+            </div>
+            <div class="space-y-1.5">
+              ${task.steps.map((s, idx) => `
+                <div class="flex items-center gap-2 ${idx <= task.stepIndex ? 'text-slate-900 font-medium' : 'text-slate-500'}">
+                  <span class="w-5 h-5 rounded-full text-xs flex items-center justify-center shrink-0 ${idx < task.stepIndex || task.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : idx === task.stepIndex ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-200 text-slate-600'}">${idx + 1}</span>
+                  <span>${s}</span>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
+        logs = state.logs.filter(l => l.taskId === state.selectedTaskId);
+      } else {
+        badge.textContent = 'All Activity';
+        summary.classList.add('hidden');
+      }
+
+      if (logs.length === 0) {
+        logEl.innerHTML = `<div class="text-sm text-slate-500 py-4 text-center">No activity yet for this task.</div>`;
+        return;
+      }
+
+      logEl.innerHTML = logs.map(l => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span class="font-semibold text-indigo-700">${l.tool}</span>
+            <span>${l.time}</span>
+          </div>
+          <p class="text-slate-800 leading-snug">${l.msg}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderApprovals() {
+      const el = document.getElementById('approvals-list');
+      const items = state.tasks.filter(t => t.status === 'needs_approval');
+      if (items.length === 0) {
+        el.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-600">All clear! Nothing needs your approval right now.</div>`;
+        return;
+      }
+      el.innerHTML = items.map(t => {
+        const pm = platformMeta(t.platform);
+        return `
+          <div class="bg-white rounded-2xl border border-amber-300 p-5 shadow-xs flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-medium border ${pm.bg}">${pm.label}</span>
+                ${t.amount > 0 ? `<span class="text-base font-bold text-slate-900">₹${t.amount.toLocaleString('en-IN')}</span>` : ''}
+              </div>
+              <h3 class="mt-2.5 text-base font-bold text-slate-900">${t.title}</h3>
+              <p class="text-sm text-slate-600 mt-0.5">${t.counterparty}</p>
+              <div class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950">
+                <strong>Why we paused:</strong> ${t.reason}
+              </div>
+            </div>
+            <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <button data-action="approve" data-id="${t.id}" class="flex-1 min-h-[40px] px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">Approve &amp; Finish</button>
+              <button data-action="reject" data-id="${t.id}" class="min-h-[40px] px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Decline</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderFollowups() {
+      const el = document.getElementById('followups-list');
+      const items = state.tasks.filter(t => t.status === 'awaiting_reply');
+      if (items.length === 0) {
+        el.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-600">No pending replies right now.</div>`;
+        return;
+      }
+      el.innerHTML = items.map(t => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-sky-100 text-sky-900">Reminders Sent: ${t.nudgesSent || 0}</span>
+              <span class="text-xs text-slate-600">Next Auto-Reminder: <strong>${t.nextNudge || 'In 24h'}</strong></span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">${t.title}</h3>
+            <p class="text-sm text-slate-600">${t.counterparty} • ${t.steps[t.stepIndex]}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button data-action="nudge" data-id="${t.id}" class="min-h-[38px] px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700">Remind Now</button>
+            <button data-action="resolve" data-id="${t.id}" class="min-h-[38px] px-3.5 py-1.5 rounded-xl text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-50">Mark Done</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderPlatforms() {
+      const grid = document.getElementById('platforms-grid');
+      grid.innerHTML = state.platforms.map(p => `
+        <div class="p-4 rounded-xl border ${p.connected ? 'border-slate-200 bg-white' : 'border-slate-200 bg-slate-50 opacity-75'} flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold text-slate-900">${p.name}</div>
+            <div class="text-xs text-slate-600">${p.category} • Checked ${p.lastSync}</div>
+          </div>
+          <button data-platform-toggle="${p.id}" class="px-3 py-1 rounded-full text-xs font-semibold ${p.connected ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700'}">
+            ${p.connected ? 'On' : 'Paused'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('opsChart');
+      if (!ctx || typeof Chart === 'undefined') return;
+
+      const platforms = ['invoices', 'suppliers', 'customers', 'portals'];
+      const labels = ['Bills', 'Suppliers', 'Customers', 'Forms'];
+      const autoCounts = platforms.map(p => state.tasks.filter(t => t.platform === p && t.status !== 'needs_approval').length);
+      const gatedCounts = platforms.map(p => state.tasks.filter(t => t.platform === p && t.status === 'needs_approval').length);
+
+      if (opsChartInstance) {
+        opsChartInstance.data.datasets[0].data = autoCounts;
+        opsChartInstance.data.datasets[1].data = gatedCounts;
+        opsChartInstance.update();
+        return;
+      }
+
+      opsChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'AI Handled', data: autoCounts, backgroundColor: '#4f46e5', borderRadius: 6 },
+            { label: 'Needs Your OK', data: gatedCounts, backgroundColor: '#f59e0b', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 12 } } }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } }
+          }
+        }
+      });
+    }
+
+    function render() {
+      renderHeaderStatus();
+      renderKPIs();
+      renderTaskList();
+      renderAuditLog();
+      renderApprovals();
+      renderFollowups();
+      renderPlatforms();
+      renderChart();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.className = `tab-btn px-4 py-3 text-sm border-b-2 whitespace-nowrap flex items-center gap-2 ${active ? 'font-semibold border-indigo-600 text-indigo-700' : 'font-medium border-transparent text-slate-600 hover:text-slate-900'}`;
+      });
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('btn-dismiss-welcome').addEventListener('click', () => {
+      document.getElementById('welcome-banner').classList.add('hidden');
+    });
+
+    document.getElementById('kpi-card-approvals').addEventListener('click', () => switchTab('approvals'));
+    document.getElementById('kpi-card-followups').addEventListener('click', () => switchTab('followups'));
+
+    document.getElementById('platform-filters').addEventListener('click', e => {
+      const pill = e.target.closest('.platform-pill');
+      if (!pill) return;
+      state.platformFilter = pill.dataset.platform;
+      document.querySelectorAll('.platform-pill').forEach(p => {
+        const active = p.dataset.platform === state.platformFilter;
+        p.className = `platform-pill px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`;
+      });
+      renderTaskList();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('filter-status').addEventListener('change', e => {
+      state.statusFilter = e.target.value;
+      renderTaskList();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.body.addEventListener('click', e => {
+      const actionBtn = e.target.closest('[data-action]');
+      if (actionBtn) {
+        e.stopPropagation();
+        const { action, id } = actionBtn.dataset;
+        if (action === 'step') { advanceTask(id); render(); }
+        if (action === 'approve') approveTask(id);
+        if (action === 'reject') rejectTask(id);
+        if (action === 'nudge') nudgeFollowup(id);
+        if (action === 'resolve') resolveFollowup(id);
+        return;
+      }
+
+      if (e.target.id === 'btn-clear-selection') {
+        state.selectedTaskId = null;
+        renderTaskList();
+        renderAuditLog();
+        return;
+      }
+
+      const card = e.target.closest('.task-card');
+      if (card) {
+        state.selectedTaskId = state.selectedTaskId === card.dataset.taskId ? null : card.dataset.taskId;
+        renderTaskList();
+        renderAuditLog();
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      const platBtn = e.target.closest('[data-platform-toggle]');
+      if (platBtn) {
+        const p = state.platforms.find(x => x.id === platBtn.dataset.platformToggle);
+        if (p) {
+          p.connected = !p.connected;
+          p.lastSync = p.connected ? 'Just now' : 'Paused';
+          showToast(`${p.name} ${p.connected ? 'turned on' : 'paused'}`, 'info');
+          renderPlatforms();
+        }
+      }
+    });
+
+    document.getElementById('btn-run-cycle').addEventListener('click', runOperatorCycle);
+    document.getElementById('btn-toggle-autopilot').addEventListener('click', toggleAutopilot);
+
+    document.getElementById('btn-nudge-all').addEventListener('click', () => {
+      const awaiting = state.tasks.filter(t => t.status === 'awaiting_reply');
+      if (awaiting.length === 0) {
+        showToast('No reminders due right now.', 'info');
+        return;
+      }
+      awaiting.forEach(t => advanceTask(t.id));
+      render();
+    });
+
+    document.getElementById('slider-max-pay').addEventListener('input', e => {
+      state.guardrails.maxAutoPay = Number(e.target.value);
+      document.getElementById('val-max-pay').textContent = '₹' + state.guardrails.maxAutoPay.toLocaleString('en-IN');
+      state.tasks.forEach(t => { if (t.status !== 'completed') evaluateTaskPolicy(t); });
+      render();
+    });
+
+    document.getElementById('slider-min-conf').addEventListener('input', e => {
+      state.guardrails.minConfidence = Number(e.target.value);
+      document.getElementById('val-min-conf').textContent = state.guardrails.minConfidence + '%';
+      state.tasks.forEach(t => { if (t.status !== 'completed') evaluateTaskPolicy(t); });
+      render();
+    });
+
+    document.getElementById('slider-nudge-hrs').addEventListener('input', e => {
+      state.guardrails.nudgeHours = Number(e.target.value);
+      document.getElementById('val-nudge-hrs').textContent = state.guardrails.nudgeHours + 'h';
+    });
+
+    document.getElementById('toggle-bank-gate').addEventListener('change', e => {
+      state.guardrails.gateBankChanges = e.target.checked;
+      state.tasks.forEach(t => { if (t.status !== 'completed') evaluateTaskPolicy(t); });
+      render();
+    });
+
+    const modal = document.getElementById('inject-modal');
+    const closeModal = () => modal.classList.add('hidden');
+    document.getElementById('btn-open-inject').addEventListener('click', () => modal.classList.remove('hidden'));
+    document.getElementById('btn-close-inject').addEventListener('click', closeModal);
+    document.getElementById('btn-cancel-inject').addEventListener('click', closeModal);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+    });
+
+    document.getElementById('btn-fill-preset').addEventListener('click', () => {
+      const pick = presetScenarios[Math.floor(Math.random() * presetScenarios.length)];
+      document.getElementById('inj-platform').value = pick.platform;
+      document.getElementById('inj-title').value = pick.title;
+      document.getElementById('inj-party').value = pick.party;
+      document.getElementById('inj-amount').value = pick.amount;
+      document.getElementById('inj-desc').value = pick.desc;
+    });
+
+    document.getElementById('inject-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const platform = document.getElementById('inj-platform').value;
+      const title = document.getElementById('inj-title').value.trim();
+      const counterparty = document.getElementById('inj-party').value.trim();
+      const amount = Number(document.getElementById('inj-amount').value) || 0;
+      const desc = document.getElementById('inj-desc').value.trim();
+
+      const newId = 'WF-' + (107 + state.tasks.length);
+      const confidence = Math.floor(82 + Math.random() * 16);
+      const newTask = {
+        id: newId,
+        platform,
+        title,
+        counterparty,
+        amount,
+        confidence,
+        status: 'autonomous',
+        stepIndex: 0,
+        steps: [
+          `Read details: ${desc.slice(0, 48)}${desc.length > 48 ? '...' : ''}`,
+          `Check ${platformMeta(platform).label} records`,
+          `Finish task & notify ${counterparty}`
+        ],
+        reason: 'Passes your safety rules — AI can handle it.',
+        bankChanged: false
+      };
+
+      evaluateTaskPolicy(newTask);
+      state.tasks.unshift(newTask);
+      state.selectedTaskId = newId;
+      addLog(newId, 'New Task', `Added "${title}" (${newTask.status === 'needs_approval' ? 'Needs Your OK' : 'AI Handling'}).`);
+      closeModal();
+      e.target.reset();
+      switchTab('operations');
+      render();
+      showToast(`Added "${title}"`, 'success');
+    });
+
+    render();
+  </script>
+</body>
+</html>
